@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufRead};
 
@@ -6,8 +7,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut result = 0;
 
+    let mut done: HashMap<String, usize> = HashMap::new();
+
     for line in io::BufReader::new(file).lines() {
         let line = line.unwrap();
+
+        match done.get(&line) {
+            Some(v) => {
+                result += v;
+                continue;
+            }
+            None => (),
+        }
 
         let chars = line.chars().collect::<Vec<char>>();
         let mut possible = chars.iter().filter(|c| *c != &'?').map(|c| *c).collect::<Vec<char>>();
@@ -35,6 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         println!("{:#?}", smallest);
+        done.insert(line, smallest.len());
         result += smallest.len();
     }
 
@@ -78,7 +90,6 @@ fn find_pattern(start_pattern: &Vec<char>, start_index: usize, barcode: &Vec<cha
         match add {
             Some(i) => {
                 pattern = barcode[..index + i + 1].to_vec();
-                //println!("new pattern {}", pattern.iter().collect::<String>());
                 index += i + 1;
                 add = None;
             },
