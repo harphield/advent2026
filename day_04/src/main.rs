@@ -12,34 +12,41 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for line in io::BufReader::new(file).lines() {
         let line = line.unwrap();
 
-        match done.get(&line) {
-            Some(v) => {
-                result += v;
-                continue;
-            }
-            None => (),
+        if let Some(v) = done.get(&line) {
+            result += v;
+            continue;
         }
 
         let chars = line.chars().collect::<Vec<char>>();
-        let mut possible = chars.iter().filter(|c| *c != &'?').map(|c| *c).collect::<Vec<char>>();
+
+        let mut possible = chars
+            .iter()
+            .filter(|c| *c != &'?')
+            .copied()
+            .collect::<Vec<char>>();
+
         possible.sort();
         possible.dedup();
 
-        println!("barcode: {}, non-wild: {}", chars.iter().collect::<String>(), possible.iter().collect::<String>());
+        println!(
+            "barcode: {}, non-wild: {}",
+            chars.iter().collect::<String>(),
+            possible.iter().collect::<String>()
+        );
 
         let mut smallest = chars.clone();
         let c = chars[0];
-        if c == '?' && possible.len() > 0 {
+        if c == '?' && !possible.is_empty() {
             for p in possible.iter() {
                 let mut new_barcode = chars.clone();
                 new_barcode[0] = *p;
-                let found = find_pattern(&vec![*p], 0, &new_barcode, &possible);
+                let found = find_pattern(&[*p], 0, &new_barcode, &possible);
                 if smallest.len() > found.len() {
                     smallest = found;
                 }
             }
         } else {
-            let found = find_pattern(&vec![c], 0, &chars, &possible);
+            let found = find_pattern(&[c], 0, &chars, &possible);
             if smallest.len() > found.len() {
                 smallest = found;
             }
@@ -55,8 +62,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn find_pattern(start_pattern: &Vec<char>, start_index: usize, barcode: &Vec<char>, possible: &Vec<char>) -> Vec<char> {
-    let mut pattern = start_pattern.clone();
+fn find_pattern(
+    start_pattern: &[char],
+    start_index: usize,
+    barcode: &[char],
+    possible: &Vec<char>,
+) -> Vec<char> {
+    let mut pattern = start_pattern.to_vec();
     let mut index = start_index;
     let mut add = None;
     'main: loop {
@@ -67,12 +79,12 @@ fn find_pattern(start_pattern: &Vec<char>, start_index: usize, barcode: &Vec<cha
 
             let bc = barcode.get(index + i).unwrap();
 
-            if bc == &'?' && possible.len() > 0 {
-                let mut smallest = barcode.clone();
+            if bc == &'?' && !possible.is_empty() {
+                let mut smallest = barcode.to_vec();
                 for p in possible.iter() {
-                    let mut new_barcode = barcode.clone();
+                    let mut new_barcode = barcode.to_vec();
                     new_barcode[index + i] = *p;
-                    let found = find_pattern(&pattern, index, &new_barcode, &possible);
+                    let found = find_pattern(&pattern, index, &new_barcode, possible);
                     if smallest.len() > found.len() {
                         smallest = found;
                     }
@@ -88,14 +100,14 @@ fn find_pattern(start_pattern: &Vec<char>, start_index: usize, barcode: &Vec<cha
         }
 
         match add {
-            Some(i) => {
-                pattern = barcode[..index + i + 1].to_vec();
-                index += i + 1;
+            Some(_) => {
+                pattern = barcode[..index + 1].to_vec();
+                index = 0;
                 add = None;
-            },
+            }
             None => {
                 index += pattern.len();
-            },
+            }
         }
 
         if index >= barcode.len() {
