@@ -9,8 +9,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut done: HashMap<String, usize> = HashMap::new();
 
+    let mut part2 = String::new();
+
     for line in io::BufReader::new(file).lines() {
         let line = line.unwrap();
+        part2.push_str(&line);
 
         if let Some(v) = done.get(&line) {
             result += v;
@@ -27,12 +30,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         possible.sort();
         possible.dedup();
-
-        println!(
-            "barcode: {}, non-wild: {}",
-            chars.iter().collect::<String>(),
-            possible.iter().collect::<String>()
-        );
 
         let mut smallest = chars.clone();
         let c = chars[0];
@@ -52,12 +49,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
 
-        println!("{:#?}", smallest);
         done.insert(line, smallest.len());
         result += smallest.len();
     }
 
     println!("Part 1: {:#?}", result);
+
+    // part 2
+    let mut index = 0;
+    let mut length = 1;
+    loop {
+        if index + length >= part2.len() {
+            break;
+        }
+
+        let a = part2.chars().nth(index).unwrap();
+        let b = part2.chars().nth(index + length).unwrap();
+
+        if a != '?' && b != '?' && a != b {
+            // conflict
+            length += 1;
+
+            if length == part2.len() {
+                break;
+            }
+
+            index = 0;
+        }
+
+        index += 1;
+    }
+
+    println!("Part 2: {:#?}", length);
 
     Ok(())
 }
