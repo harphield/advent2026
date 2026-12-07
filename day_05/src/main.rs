@@ -27,11 +27,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut counted = vec![];
 
         loop {
-            println!("count {}", count);
             for combination in itertools::repeat_n(&buttons, count).multi_cartesian_product() {
                 let mut value = 0;
-
-                println!("{:#?}", combination);
 
                 for c in combination.iter() {
                     value = handle_command(c, value);
@@ -40,8 +37,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if counted.contains(&value) {
                     continue;
                 }
-
-                println!("value: {}", value);
 
                 counted.push(value);
                 result += value;
@@ -54,9 +49,52 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         println!("Part 1: {:#?}", result);
+
+        counted = vec![];
+        traverse(&buttons, 0, &mut counted);
+
+        println!("Part 2: {:#?}", counted.iter().sum::<u32>());
     }
 
     Ok(())
+}
+
+fn traverse(buttons: &[&str], mut value: u32, mut counted: &mut Vec<u32>) {
+    let mut skip_buttons = vec![];
+
+    for b in buttons.iter() {
+        if skip_buttons.contains(b) {
+            continue;
+        }
+
+        let prev_value = value;
+        value = handle_command(b, value);
+
+        if value > 9999 {
+            // the button didn't do anything
+            skip_buttons.push(b);
+            if skip_buttons.len() == buttons.len() {
+                break;
+            }
+
+            continue;
+        }
+
+        if value <= 9999 {
+            if !counted.contains(&value) {
+                counted.push(value);
+            } else {
+                skip_buttons.push(b);
+                if skip_buttons.len() == buttons.len() {
+                    break;
+                }
+            }
+        }
+
+        traverse(&buttons, value, &mut counted);
+
+        value = prev_value;
+    }
 }
 
 fn handle_command(command: &str, mut value: u32) -> u32 {
@@ -109,12 +147,7 @@ fn handle_command(command: &str, mut value: u32) -> u32 {
             // So, if the screen currently shows 0, pushing [3] once would change the value to 3, and pushing
             // it a second time would change the value to 33.
 
-            if value == 0 {
-                value = n;
-            } else {
-                value = value * 10 + n;
-            }
-
+            value = value * 10 + n;
             value
         }
         Err(_) => {
