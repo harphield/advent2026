@@ -1,8 +1,11 @@
 use itertools::Itertools;
 use regex::Regex;
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufRead};
 use std::vec;
+
+type ContainMap = HashMap<(String, u32), Vec<u32>>;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let file = File::open("input.txt")?;
@@ -50,48 +53,41 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         println!("Part 1: {:#?}", result);
 
-        counted = vec![];
+        let mut counted: ContainMap = HashMap::new();
         traverse(&buttons, 0, &mut counted);
 
-        println!("Part 2: {:#?}", counted.iter().sum::<u32>());
+        let mut merged: Vec<u32> = counted.values().flatten().copied().collect();
+        merged.sort();
+        merged.dedup();
+
+        println!("Part 2: {:#?}", merged.iter().sum::<u32>());
     }
 
     Ok(())
 }
 
-fn traverse(buttons: &[&str], mut value: u32, mut counted: &mut Vec<u32>) {
-    let mut skip_buttons = vec![];
-
+fn traverse(buttons: &[&str], mut value: u32, counted: &mut ContainMap) {
     for b in buttons.iter() {
-        if skip_buttons.contains(b) {
-            continue;
-        }
-
         let prev_value = value;
-        value = handle_command(b, value);
 
-        if value > 9999 {
-            // the button didn't do anything
-            skip_buttons.push(b);
-            if skip_buttons.len() == buttons.len() {
-                break;
+        if !counted.contains_key(&(b.to_string(), value)) {
+            value = handle_command(b, value);
+
+            if value > 9999 {
+                // the button didn't do anything
+                value = prev_value;
             }
 
-            continue;
-        }
+            let values = counted.entry((b.to_string(), prev_value)).or_default();
 
-        if value <= 9999 {
-            if !counted.contains(&value) {
-                counted.push(value);
-            } else {
-                skip_buttons.push(b);
-                if skip_buttons.len() == buttons.len() {
-                    break;
-                }
+            if values.contains(&value) {
+                value = prev_value;
+                continue;
             }
-        }
 
-        traverse(&buttons, value, &mut counted);
+            values.push(value);
+            traverse(buttons, value, counted);
+        }
 
         value = prev_value;
     }
